@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Journal Realistic Mobile</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#020617; --card:#0f172a; --accent:#22c55e; --danger:#ef4444;
+--info:#38bdf8; --text:#f1f5f9; --muted:#64748b; --border:#1e293b;
+}
+*{box-sizing:border-box;font-family:'Cairo',sans-serif;}
+body{margin:0;background:var(--bg);color:var(--text);}
+
+/* زر القائمة */
+.menu-btn{position:fixed;top:10px;left:10px;z-index:1000;padding:10px;background:#1e293b;color:#fff;border:none;border-radius:6px;}
+
+/* القائمة الجانبية */
+.sidebar{position:fixed;top:0;left:-260px;width:260px;height:100%;background:var(--bg);border-right:1px solid var(--border);padding:20px;transition:.3s;z-index:999;}
+.sidebar.active{left:0;}
+.sidebar h3{color:var(--info);border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:20px;}
+.sidebar a{display:block;padding:12px;margin:6px 0;color:#e5e7eb;text-decoration:none;border-radius:6px;cursor:pointer;}
+.sidebar a.active-link, .sidebar a:hover{background:var(--card);border-left:4px solid var(--info);color:var(--info);}
+
+/* المحتوى */
+.main{padding:60px 15px 15px;}
+section{display:none;}
+section.active{display:block;}
+.card{background:var(--card);padding:15px;border-radius:10px;margin-bottom:15px;border:1px solid var(--border);}
+h2{margin:0 0 10px 0;color:var(--info);}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+input,select,textarea,button{width:100%;padding:10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:#fff;margin-top:5px;}
+button{background:var(--accent);border:none;font-weight:bold;cursor:pointer;}
+button:hover{filter:brightness(1.1);}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:6px;margin-top:10px;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:10px;text-align:center;border-bottom:1px solid var(--border);}
+th{background:#1e293b;color:var(--info);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px;}
+.day{padding:10px;border-radius:6px;text-align:center;border:1px solid var(--border);}
+.win-day{background:rgba(34,197,94,.2);border-color:var(--accent);color:var(--accent);}
+.loss-day{background:rgba(239,68,68,.2);border-color:var(--danger);color:var(--danger);}
+@media(max-width:480px){.grid{grid-template-columns:1fr;}}
+.stat-box{background:rgba(15,23,42,.5);border:1px solid var(--border);padding:10px;border-radius:8px;text-align:center;margin-bottom:5px;}
+.stat-box small{color:var(--muted);display:block;}
+</style>
+</head>
+<body>
+
+<button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+<div class="sidebar" id="sidebar">
+<h3>Trading Menu</h3>
+<a onclick="showPage('summary',this)" class="active-link">📊 Summary</a>
+<a onclick="showPage('dashboard',this)">🖥 Dashboard</a>
+<a onclick="showPage('chart',this)">📈 Equity Curve</a>
+<a onclick="showPage('add',this)">➕ Add Trade</a>
+<a onclick="showPage('log',this)">📜 Trade Log</a>
+<a onclick="showPage('calendar',this)">📅 Calendar</a>
+<a onclick="showPage('settings',this)">⚙ Settings</a>
+</div>
+
+<div class="main">
+
+<section id="summary" class="active">
+<h2>Account Summary</h2>
+<div id="summaryBox" class="grid"></div>
+</section>
+
+<section id="dashboard">
+<h2>Dashboard Analytics</h2>
+<div id="dashboardBox" class="grid"></div>
+</section>
+
+<section id="chart">
+<h2>Equity Curve</h2>
+<div class="card"><canvas id="equityChart"></canvas></div>
+</section>
+
+<section id="add">
+<h2>Add Trade</h2>
+<div class="card grid">
+<input type="date" id="t-date">
+<input placeholder="Symbol" id="t-sym">
+<select id="t-side"><option>Buy</option><option>Sell</option></select>
+<input type="number" step="0.01" placeholder="Lots" id="t-lot">
+<input type="number" step="0.0001" placeholder="Entry" id="t-entry">
+<input type="number" step="0.0001" placeholder="Exit" id="t-exit">
+<input placeholder="Strategy" id="t-strat">
+<textarea placeholder="Notes" id="t-notes"></textarea>
+<button onclick="addTrade()">Save Trade</button>
+</div>
+</section>
+
+<section id="log">
+<h2>Trade Log</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>#</th><th>Date</th><th>Symbol</th><th>Side</th><th>PL ($)</th><th>Risk (%)</th><th>Delete</th></tr></thead>
+<tbody id="logBody"></tbody>
+</table>
+</div>
+</section>
+
+<section id="calendar">
+<h2>Calendar</h2>
+<div class="cal-grid" id="calendarGrid"></div>
+</section>
+
+<section id="settings">
+<h2>Settings</h2>
+<div class="card grid">
+<input type="number" placeholder="Starting Capital" id="s-cap" value="10000">
+<input type="number" placeholder="Profit Target %" id="s-target" value="10">
+<input type="number" placeholder="Daily Max Loss %" id="s-dd" value="5">
+<button onclick="saveSettings()">Save Settings</button>
+<button onclick="clearAll()" style="background:var(--danger);color:#fff;">Reset All</button>
+</div>
+</section>
+
+</div>
+
+<script>
+let trades=JSON.parse(localStorage.getItem("trades"))||[];
+let chartObj;
+
+function toggleMenu(){document.getElementById("sidebar").classList.toggle("active");}
+
+function showPage(id,el){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll(".sidebar a").forEach(a=>a.classList.remove("active-link"));
+el.classList.add("active-link");
+document.getElementById("sidebar").classList.remove("active");
+if(id==='chart') renderChart();
+}
+
+function addTrade(){
+let entry=+document.getElementById("t-entry").value;
+let exit=+document.getElementById("t-exit").value;
+let lot=+document.getElementById("t-lot").value;
+let side=document.getElementById("t-side").value;
+let cap=+document.getElementById("s-cap").value;
+let pl=(exit-entry)*lot*100*(side==='Sell'?-1:1);
+let risk=(pl/cap*100).toFixed(2);
+trades.push({id:Date.now(),date:document.getElementById("t-date").value,sym:document.getElementById("t-sym").value,side,pl,risk});
+localStorage.setItem("trades",JSON.stringify(trades));
+renderAll();
+alert("Trade saved!");
+}
+
+function renderAll(){
+let cap=+document.getElementById("s-cap").value;
+let current=cap;
+logBody.innerHTML='';
+let chartData=[cap];
+let winCount=0;
+trades.forEach((t,i)=>{
+current+=t.pl;
+chartData.push(current);
+if(t.pl>0) winCount++;
+logBody.innerHTML+=`<tr><td>${i+1}</td><td>${t.date}</td><td>${t.sym}</td><td>${t.side}</td><td>${t.pl.toFixed(2)}</td><td>${t.risk}%</td><td onclick="deleteTrade(${t.id})" style="cursor:pointer">🗑</td></tr>`;
+});
+window.chartDataValues=chartData;
+renderChart();
+renderCalendar();
+renderStats();
+}
+
+function renderStats(){
+let statsHTML='';
+let totalPL=window.chartDataValues.slice(-1)[0]-document.getElementById("s-cap").value;
+let winRate=trades.length>0?(trades.filter(t=>t.pl>0).length/trades.length*100).toFixed(1):0;
+let targetLeft=(+document.getElementById("s-target").value-totalPL/document.getElementById("s-cap").value*100).toFixed(2);
+statsHTML+=`<div class="stat-box"><small>Balance</small><b>$${window.chartDataValues.slice(-1)[0].toFixed(2)}</b></div>`;
+statsHTML+=`<div class="stat-box"><small>Win Rate</small><b>${winRate}%</b></div>`;
+statsHTML+=`<div class="stat-box"><small>Total Growth</small><b>${totalPL.toFixed(2)}$</b></div>`;
+statsHTML+=`<div class="stat-box"><small>Target Left</small><b>${targetLeft}%</b></div>`;
+document.getElementById("summaryBox").innerHTML=statsHTML;
+document.getElementById("dashboardBox").innerHTML=statsHTML;
+}
+
+function renderCalendar(){
+calendarGrid.innerHTML='';
+let dayMap={};
+trades.forEach(t=>{if(t.date){let d=t.date.split('-')[2];dayMap[d]=(dayMap[d]||0)+t.pl;}});
+for(let i=1;i<=31;i++){
+let dStr=String(i).padStart(2,'0');
+let statusClass=dayMap[dStr]>0?'win-day':dayMap[dStr]<0?'loss-day':'';
+calendarGrid.innerHTML+=`<div class="day ${statusClass}">${i}</div>`;
+}
+}
+
+function renderChart(){
+const ctx=document.getElementById('equityChart').getContext('2d');
+if(chartObj) chartObj.destroy();
+chartObj=new Chart(ctx,{
+type:'line',
+data:{labels:window.chartDataValues.map((_,i)=>i),datasets:[{label:'Balance',data:window.chartDataValues,borderColor:'#38bdf8',fill:true,backgroundColor:'rgba(56,189,248,0.1)',tension:0.3}]},
+options:{maintainAspectRatio:false}
+});
+}
+
+function deleteTrade(id){trades=trades.filter(t=>t.id!==id);localStorage.setItem("trades",JSON.stringify(trades));renderAll();}
+function saveSettings(){renderAll();alert("Settings applied!");}
+function clearAll(){if(confirm("Clear all data?")){trades=[];localStorage.clear();renderAll();}}
+
+renderAll();
+</script>
+</body>
+</html>
